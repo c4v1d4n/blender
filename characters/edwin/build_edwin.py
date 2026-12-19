@@ -151,6 +151,8 @@ def tube(name, pts, radii, group, material, res=12, cap=True):
 # ---------------------------------------------------------------- baş
 HY, HZ = -500, 4
 HS = SPEC['head_slices']  # [y, w, d, cz]
+NOSE_SCALE = 1.0   # digər personajlar üçün burun ölçüsü
+EYE_SCALE = 1.0    # və göz ölçüsü
 def hs(y):
     if y <= HS[0][0]: return HS[0][1], HS[0][2], HS[0][3]
     for a, b in zip(HS, HS[1:]):
@@ -202,10 +204,11 @@ def nose():
         # rx: en, ry: dərinlik (irəli), rz: hündürlük — spesifikasiya vahidlərində səth radiusları
         m = max(rx, ry, rz); e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = p
         e.radius = 1.74 * m * K; e.size_x, e.size_y, e.size_z = rx / m, ry / m, rz / m
-    el(H(0, 12, z0 + 12), 10, 9, 9.5)                 # uc, yuxarı qalxıq
-    el(H(0, 1, z0 + 3), 5, 8, 9)                      # körpü
-    el(H(0, -9, z0 - 3), 4.5, 6, 6)                   # alına keçid
-    for s_ in (1, -1): el(H(s_ * 8, 15, z0 + 5), 5, 5, 5)   # qanadlar
+    n_ = NOSE_SCALE
+    el(H(0, 12, z0 + 12 * n_), 10 * n_, 9 * n_, 9.5 * n_)                 # uc, yuxarı qalxıq
+    el(H(0, 1, z0 + 3 * n_), 5 * n_, 8 * n_, 9)                           # körpü
+    el(H(0, -9, z0 - 3), 4.5, 6, 6)                                       # alına keçid
+    for s_ in (1, -1): el(H(s_ * 8 * n_, 15, z0 + 5 * n_), 5 * n_, 5 * n_, 5 * n_)   # qanadlar
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(meta.evaluated_get(dg)); me.name = 'Edwin_Nose'
@@ -214,7 +217,7 @@ def nose():
     me.materials.clear(); me.materials.append(MATS['skin'])
     for p in me.polygons: p.use_smooth = True
     for s_ in (1, -1):
-        ellipsoid('Edwin_Nostril', H(s_ * 5, 19.5, z0 + 10), (2.6 * K, 2 * K, 2.2 * K), 'Edwin', 'nostril', subsurf=0)
+        ellipsoid('Edwin_Nostril', H(s_ * 5 * NOSE_SCALE, 19.5, z0 + 10 * NOSE_SCALE), (2.6 * K * NOSE_SCALE, 2 * K, 2.2 * K * NOSE_SCALE), 'Edwin', 'nostril', subsurf=0)
 
 # ---------------------------------------------------------------- üz ifadələri (spec.json → expressions)
 def eye_center(s): return surf(s * 17, -2, -4.5)
@@ -223,7 +226,7 @@ def eyes(E):
         i = 0 if s < 0 else 1
         n = surf_n(s * 17, -2)
         c = eye_center(s); big = E.get('big', 1.0)
-        R = 10.2 * K * big
+        R = 10.2 * K * big * EYE_SCALE
         ellipsoid(f'Edwin_Eye.{side}', c, (R, R, R * 1.2), 'Face', 'eye_white', subsurf=1)
         look = Vector((E['look'][0] * 0.35, 0, -E['look'][1] * 0.3))
         dirv = (n + look).normalized()
@@ -235,7 +238,7 @@ def eyes(E):
             tube(f'Edwin_LidArc.{side}', [c + Vector((-R * 0.85, f * 0.75, -R * 0.15)), c + Vector((0, f, R * 0.45)), c + Vector((R * 0.85, f * 0.75, -R * 0.15))], [1.6 * K] * 3, 'Face', 'mouth', res=8)
             continue
         pu = E.get('pu', 1.0)
-        for nm, r, z, m in (('Iris', 5.8 * pu, R / K * 0.93, 'iris'), ('Pupil', 2.9 * pu, R / K * 1.0, 'pupil')):
+        for nm, r, z, m in (('Iris', 5.8 * pu * EYE_SCALE, R / K * 0.93, 'iris'), ('Pupil', 2.9 * pu * EYE_SCALE, R / K * 1.0, 'pupil')):
             o = ellipsoid(f'Edwin_{nm}.{side}', c + dirv * z * K, (r * K, 1.3 * K, r * K * 1.1), 'Face', m, subsurf=1)
             o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = q
         ellipsoid(f'Edwin_Glint.{side}', c + dirv * (R / K * 1.02) * K + Vector((-1.6 * K, 0, 1.8 * K)), (1.4 * K,) * 3, 'Face', 'eye_white', subsurf=0)
