@@ -160,8 +160,13 @@ def outline(objs, width=0.006):
 
 # ---------------------------------------------------------------- səhnənin qurulması
 def build_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    # read_factory_settings Windows-da fon rejimində prosesi bağlayır; səhnəni əl ilə təmizləyirik
     sc = bpy.context.scene
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    for c in list(bpy.data.collections): bpy.data.collections.remove(c)
+    for blk in (bpy.data.meshes, bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.curves):
+        for d in list(blk):
+            if d.users == 0: blk.remove(d)
     env.build(sc)
     # --- Edwin
     be.materials(); root = be.build('neutral')
