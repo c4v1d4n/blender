@@ -7,7 +7,7 @@ Personajlar Python skriptləri ilə qurulur, ona görə hər dəyişiklik təkra
 
 | Mərhələ | Personaj | Vəziyyət |
 |---|---|---|
-| 1. Dizayn | Edwin (oğlan) | 2D konsept təsdiqləndi, 3D prototip v001 |
+| 1. Dizayn | Edwin (oğlan) | 2D konsept təsdiqləndi, 3D prototip v002 |
 | 2. Dizayn | At | gözləyir |
 | 4. Dizayn | Şahzadə, kral | gözləyir |
 | 5. Riq və üz sistemi | — | gözləyir |
@@ -18,9 +18,9 @@ Personajlar Python skriptləri ilə qurulur, ona görə hər dəyişiklik təkra
 characters/edwin/
   spec.json          daimi spesifikasiya: proporsiyalar, palitra, baş və gövdə kəsikləri, ifadələr
   build_edwin.py     modeli spesifikasiyadan qurur və .blend kimi saxlayır
-  edwin_v001.blend   işçi fayl
-  edwin_v001.glb     Three.js üçün glTF 2.0
-  previews/          təsdiq göstərmələri (turnaround, saç, gil+tor, ifadələr)
+  edwin_v00N.blend   işçi fayllar (hər versiya ayrıca)
+  edwin_v00N.glb     Three.js üçün glTF 2.0 (v002-dən Draco sıxılması ilə, DRACOLoader lazımdır)
+  previews/          son versiyanın təsdiq göstərmələri (köhnələri git tarixçəsindədir)
 tools/
   render_previews.py Cycles CPU + Freestyle konturları ilə göstərmələr
   export_glb.py      GLB ixracı

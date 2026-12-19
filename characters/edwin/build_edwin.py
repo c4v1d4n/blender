@@ -194,12 +194,27 @@ def ears():
         ellipsoid(f'Edwin_EarInner.{side}', H(s * 40.6, 3, -11), (1.2 * K, 4 * K, 5.5 * K), 'Edwin', 'nostril', subsurf=1)
 
 def nose():
+    """burun metaball ilə qurulur: uc, körpü və qanadlar hamar birləşir, sonra meşə çevrilir"""
     w, d, cz = hs(10); z0 = cz + d
-    ellipsoid('Edwin_NoseTip', H(0, 12, z0 + 13), (10 * K, 9.5 * K, 9 * K), 'Edwin', 'skin', subsurf=2)
-    tube('Edwin_NoseBridge', [H(0, -10, z0 - 2), H(0, 0, z0 + 6), H(0, 8, z0 + 12)], [5.5 * K, 7 * K, 8 * K], 'Edwin', 'skin')
-    for s in (1, -1):
-        ellipsoid('Edwin_Nostril', H(s * 5, 19, z0 + 11), (2.6 * K, 2 * K, 2.2 * K), 'Edwin', 'nostril', subsurf=0)
-        ellipsoid('Edwin_NoseWing', H(s * 8, 15, z0 + 6), (5 * K, 5 * K, 5 * K), 'Edwin', 'skin')
+    mb = bpy.data.metaballs.new('NoseMeta'); mb.resolution = mb.render_resolution = 0.0015; mb.threshold = 0.6
+    meta = bpy.data.objects.new('NoseMeta', mb); bpy.context.scene.collection.objects.link(meta)
+    def el(p, rx, ry, rz):
+        # rx: en, ry: dərinlik (irəli), rz: hündürlük — spesifikasiya vahidlərində səth radiusları
+        m = max(rx, ry, rz); e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = p
+        e.radius = 1.74 * m * K; e.size_x, e.size_y, e.size_z = rx / m, ry / m, rz / m
+    el(H(0, 12, z0 + 12), 10, 9, 9.5)                 # uc, yuxarı qalxıq
+    el(H(0, 1, z0 + 3), 5, 8, 9)                      # körpü
+    el(H(0, -9, z0 - 3), 4.5, 6, 6)                   # alına keçid
+    for s_ in (1, -1): el(H(s_ * 8, 15, z0 + 5), 5, 5, 5)   # qanadlar
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(meta.evaluated_get(dg)); me.name = 'Edwin_Nose'
+    bpy.data.objects.remove(meta)
+    ob = bpy.data.objects.new('Edwin_Nose', me); link(ob, 'Edwin')
+    me.materials.clear(); me.materials.append(MATS['skin'])
+    for p in me.polygons: p.use_smooth = True
+    for s_ in (1, -1):
+        ellipsoid('Edwin_Nostril', H(s_ * 5, 19.5, z0 + 10), (2.6 * K, 2 * K, 2.2 * K), 'Edwin', 'nostril', subsurf=0)
 
 # ---------------------------------------------------------------- üz ifadələri (spec.json → expressions)
 def eye_center(s): return surf(s * 17, -2, -4.5)
@@ -375,9 +390,8 @@ def limbs():
         tube(f'Edwin_Sleeve.{side}', [B(s * 42, -410, 0), B(s * 54, -400, 0), B(s * 62, -318, -6), B(s * 60, -244, 6)],
              [13 * K, 12.5 * K, 11 * K, 10.5 * K], 'Edwin', 'tunic')
         t = tube(f'Edwin_Cuff.{side}', [B(s * 60.3, -250, 5.5), B(s * 60, -241, 6.2)], [11.5 * K, 11.5 * K], 'Edwin', 'tunic_cuff')
-        # əl: iri ovuc + baş barmaq + barmaq yivləri
-        ellipsoid(f'Edwin_Hand.{side}', B(s * 61, -210, 8), (11 * K, 9 * K, 27 * K), 'Edwin', 'skin', subsurf=2)
-        ellipsoid(f'Edwin_Thumb.{side}', B(s * 55, -222, 18), (4.5 * K, 4.5 * K, 10 * K), 'Edwin', 'skin', rot=(0.5, 0, s * 0.3))
+        hand(s, side)
+        sleeve_folds(s, side)
         # dirsək yamağı (yalnız sol qolda)
         if s == 1:
             p = ellipsoid('Edwin_ElbowPatch', B(70, -322, -12), (3 * K, 9 * K, 11 * K), 'Edwin', 'patch', rot=(0, 0, -0.5))
@@ -391,6 +405,25 @@ def limbs():
         for v in ob.data.vertices:
             if v.co.z < -0.55: v.co.z = -0.55 - (v.co.z + 0.55) * 0.15    # altı yastı
         tube(f'Edwin_BootCuff.{side}', [B(s * 18, -46, 0), B(s * 18, -38, 0.5)], [12.5 * K, 13 * K], 'Edwin', 'leather')
+
+def hand(s, side):
+    """iri, komik əl: yastı ovuc, dörd barmaq (bir az bükülü) və baş barmaq"""
+    ellipsoid(f'Edwin_Palm.{side}', B(s * 60.5, -222, 8), (6.5 * K, 11 * K, 16 * K), 'Edwin', 'skin', subsurf=2)
+    for i, (zf, L) in enumerate(((15.5, 1.0), (9.5, 1.08), (3.5, 1.02), (-2.5, 0.86))):
+        y0 = -208
+        pts = [B(s * 60.5, y0, zf), B(s * 61, y0 + 13 * L, zf + 0.5), B(s * 59.5, y0 + 25 * L, zf), B(s * 57.5, y0 + 33 * L, zf - 0.8)]
+        tube(f'Edwin_Finger.{side}.{i}', pts, [3.4 * K, 3.1 * K, 2.8 * K, 2.4 * K], 'Edwin', 'skin', res=8)
+    tube(f'Edwin_Thumb.{side}', [B(s * 58, -228, 16), B(s * 56, -220, 22), B(s * 54.5, -210, 24), B(s * 54, -203, 23)],
+         [4.2 * K, 3.8 * K, 3.3 * K, 2.8 * K], 'Edwin', 'skin', res=8)
+
+def sleeve_folds(s, side):
+    """dirsək içində yumşaq parça qırışları"""
+    for i, (y, sp) in enumerate(((-330, 0.9), (-318, 1.1), (-306, 0.8))):
+        x = s * 62; pts = []
+        for k in range(5):
+            a = -1.1 + 2.2 * k / 4
+            pts.append(B(x - s * 10.2 * cos(a), y + 3 * sin(a * 2), -6 + 10.2 * sin(a) * sp))
+        tube(f'Edwin_SleeveFold.{side}.{i}', pts, [0.5 * K, 2.2 * K, 2.6 * K, 2.2 * K, 0.5 * K], 'Edwin', 'tunic', res=6)
 
 def belt():
     w, d = ts(-312); N = 64
@@ -435,7 +468,7 @@ def build(expr='neutral'):
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
     expr = argv[argv.index('--expr') + 1] if '--expr' in argv else 'neutral'
-    out = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(HERE, 'edwin_v001.blend')
+    out = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(HERE, 'edwin_v002.blend')
     reset(); build(expr)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
     print('saved', out)
